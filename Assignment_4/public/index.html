@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Connect Chat</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0d1117;
+      color: #c9d1d9;
+      display: flex;
+      justify-content: center;
+      padding: 30px 16px;
+      margin: 0;
+    }
+    .chat-card {
+      width: 100%;
+      max-width: 580px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    h2 {
+      margin-top: 0;
+      color: #58a6ff;
+      text-align: center;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #30363d;
+      background: #0d1117;
+      color: #c9d1d9;
+      font-size: 14px;
+    }
+    input:focus {
+      outline: none;
+      border-color: #58a6ff;
+    }
+    button {
+      padding: 10px 18px;
+      background: #238636;
+      border: 1px solid rgba(240,246,252,0.1);
+      color: #ffffff;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #2ea043;
+    }
+    .chat-box {
+      height: 280px;
+      overflow-y: auto;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 14px;
+      margin-bottom: 12px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 13px;
+    }
+    .message-item {
+      margin-bottom: 8px;
+      line-height: 1.5;
+    }
+    .system-log {
+      color: #8b949e;
+      font-style: italic;
+    }
+    .room-tag {
+      color: #388bfd;
+      font-weight: bold;
+    }
+    .user-tag {
+      color: #7ee787;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-card">
+    <h2>Secure Real-Time Chat</h2>
+    <div class="input-row">
+      <input type="text" id="username" placeholder="Username" value="Aditi">
+      <input type="text" id="room" placeholder="Room (e.g., general)" value="general">
+      <button id="joinBtn">Join Room</button>
+    </div>
+    <div class="chat-box" id="chatBox"></div>
+    <div class="input-row">
+      <input type="text" id="message" placeholder="Type a message...">
+      <button id="sendBtn">Send</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const usernameEl = document.getElementById('username');
+    const roomEl = document.getElementById('room');
+    const messageEl = document.getElementById('message');
+    const joinBtn = document.getElementById('joinBtn');
+    const sendBtn = document.getElementById('sendBtn');
+    const chatBox = document.getElementById('chatBox');
+
+    let activeRoom = 'general';
+
+    const appendLog = (html, isSystem = false) => {
+      const p = document.createElement('div');
+      p.className = isSystem ? 'message-item system-log' : 'message-item';
+      p.innerHTML = html;
+      chatBox.appendChild(p);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    };
+
+    socket.on('connect', () => {
+      appendLog('Connected to server with socket id: ' + socket.id, true);
+    });
+
+    socket.on('chatMessage', (data) => {
+      appendLog('<span class="room-tag">[' + data.room + ']</span> <span class="user-tag">' + data.username + ':</span> ' + data.message);
+    });
+
+    joinBtn.addEventListener('click', () => {
+      const room = roomEl.value.trim();
+      if (!room) return;
+      activeRoom = room;
+      socket.emit('joinRoom', room);
+      appendLog('Joined room: ' + room, true);
+    });
+
+    sendBtn.addEventListener('click', () => {
+      const username = usernameEl.value.trim() || 'Anonymous';
+      const room = activeRoom || roomEl.value.trim() || 'general';
+      const message = messageEl.value.trim();
+      if (!message) return;
+
+      socket.emit('chatMessage', { room, username, message });
+      messageEl.value = '';
+    });
+
+    messageEl.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        sendBtn.click();
+      }
+    });
+  </script>
+</body>
+</html>
